@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.16)
+project(StudentGradesCore VERSION 1.0 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_library(student_grades_core
+    core/Person.cpp core/StudentIO.cpp core/Benchmark.cpp core/GuiCore.cpp)
+target_include_directories(student_grades_core PUBLIC core)
+if(WIN32)
+    target_link_libraries(student_grades_core PUBLIC psapi)
+endif()
+add_executable(student_grades core/main.cpp)
+target_link_libraries(student_grades PRIVATE student_grades_core)
+
+include(CTest)
+if(BUILD_TESTING)
+    foreach(target IN ITEMS test_core test_gui_core)
+        add_executable(${target} tests/${target}.cpp)
+        target_link_libraries(${target} PRIVATE student_grades_core)
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(${target} PRIVATE -UNDEBUG)
+        endif()
+        add_test(NAME ${target} COMMAND ${target})
+        set_tests_properties(${target} PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    endforeach()
+endif()
+# The .NET Framework Windows Forms GUI is built separately with
+# StudentGradesGui.vcxproj (MSBuild / Visual Studio 2022 and C++/CLI).

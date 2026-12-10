@@ -1,0 +1,59 @@
+name: Windows GUI and installer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      creator_name:
+        description: 'First name and surname (leave blank to use installer/creator.txt)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  native-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test
+
+  windows-build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build C++/CLI Windows Forms executable
+        shell: powershell
+        run: .\scripts\build-windows.ps1
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudentGradesGui-windows-x64
+          path: build/Release/StudentGradesGui.exe
+          if-no-files-found: error
+      - name: Install Inno Setup and package installer
+        shell: powershell
+        env:
+          REQUESTED_CREATOR: ${{ github.event.inputs.creator_name }}
+        run: |
+          $creator = $env:REQUESTED_CREATOR
+          if ([string]::IsNullOrWhiteSpace($creator)) {
+            $creator = (Get-Content installer/creator.txt -Raw -Encoding UTF8).Trim()
+          }
+          if ($creator -eq 'YOUR_NAME YOUR_SURNAME') {
+            Write-Host 'Creator metadata not set. Run workflow manually with your full name or edit installer/creator.txt.'
+            exit 0
+          }
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
+          }
+          .\scripts\build-installer.ps1 -CreatorName $creator -SkipBuild
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudentGradesSetup-windows-x64
+          path: dist/StudentGradesSetup.exe
+          if-no-files-found: warn
