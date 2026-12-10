@@ -492,9 +492,9 @@ public:
         split->Dock = DockStyle::Fill;
         split->Orientation = Orientation::Vertical;
         split->SplitterWidth = 8;
+        split->Size = Drawing::Size(1000, 400);
         split->Panel1MinSize = 100;
         split->Panel2MinSize = 100;
-        split->Size = Drawing::Size(1000, 400);
         split->SplitterDistance = 500;
         inputBox = Editor(false);
         resultBox = Editor(true);

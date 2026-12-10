@@ -88,7 +88,8 @@ automatically, commit the actual name into `installer/creator.txt`, or enter
 it in the workflow-dispatch input.
 
 After a successful Windows build, download the **StudentGradesSetup-windows-x64**
-artifact. Extract the archive and run `StudentGradesSetup.exe`.
+artifact. Extract the archive and run `StudentGradesSetup.exe`. You may
+also attach the installer to a GitHub release for permanent distribution.
 The artifact is a built installer, not merely a source-code ZIP. It is
 only available if the Windows build and installer compilation succeed.
 
@@ -135,8 +136,8 @@ UTF-8 BOM input, and preventing the report from replacing input data.
 
 The Windows Forms executable and installer require Microsoft MSBuild and
 Inno Setup on Windows. The Linux development environment does not contain
-these tools; a successful Windows workflow is required to verify the GUI
-and installer binary. After installation, manually test opening Students.txt,
+these tools; the GitHub Windows workflow builds the executable, runs a form-construction
+smoke test, and packages the installer. After installation, manually test opening Students.txt,
 saving edited input, selecting a report path, calculation, About, and Exit.
 
 ## Project structure
