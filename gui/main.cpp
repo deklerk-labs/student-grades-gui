@@ -8,7 +8,7 @@
 
 // Compiled with /clr. Its ordinary native signature provides an
 // interop thunk callable by the native Windows entry point below.
-int __cdecl RunStudentGradesGui(bool selfTest) {
+int RunForm(bool selfTest) {
     try {
         Application::EnableVisualStyles();
         Application::SetCompatibleTextRenderingDefault(false);
@@ -32,19 +32,37 @@ int __cdecl RunStudentGradesGui(bool selfTest) {
     }
 }
 
+// A mixed-mode executable can have its main thread initialized by
+// the CLR as MTA before the native entry point runs. Start WinForms
+// on a dedicated managed STA thread instead.
+ref class StartupRunner sealed {
+public:
+    bool selfTest;
+    int result;
+    void Run() { result = RunForm(selfTest); }
+};
+
+int __cdecl RunStudentGradesGui(bool selfTest) {
+    StartupRunner^ runner = gcnew StartupRunner();
+    runner->selfTest = selfTest;
+    runner->result = 1;
+    System::Threading::Thread^ thread = gcnew System::Threading::Thread(
+        gcnew System::Threading::ThreadStart(runner, &StartupRunner::Run));
+    thread->SetApartmentState(System::Threading::ApartmentState::STA);
+    thread->Start();
+    thread->Join();
+    return runner->result;
+}
+
 // Use the native CRT startup rather than /ENTRY:main, which bypasses
 // the C++ runtime initialization needed by the mixed-mode assembly.
 #pragma managed(push, off)
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
-    const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (FAILED(initialized)) return 3;
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     const bool selfTest = argv != nullptr && argc == 2 &&
                          std::wcscmp(argv[1], L"--self-test") == 0;
     if (argv) LocalFree(argv);
-    const int result = RunStudentGradesGui(selfTest);
-    CoUninitialize();
-    return result;
+    return RunStudentGradesGui(selfTest);
 }
 #pragma managed(pop)
