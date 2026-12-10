@@ -17,7 +17,10 @@ int main(array<System::String^>^ args) {
         return 0;
     } catch (Exception^ ex) {
         try {
-            File::WriteAllText(Path::Combine(Path::GetTempPath(), "student-grades-startup-error.log"), ex->ToString());
+            // Avoid the Windows SDK GetTempPath macro colliding with System::IO::Path.
+            String^ tempFolder = Environment::GetEnvironmentVariable("TEMP");
+            if (String::IsNullOrEmpty(tempFolder)) tempFolder = Application::StartupPath;
+            File::WriteAllText(Path::Combine(tempFolder, "student-grades-startup-error.log"), ex->ToString());
         } catch (Exception^) {}
         if (!selfTest) MessageBox::Show(ex->Message, "Student Grades - startup error", MessageBoxButtons::OK, MessageBoxIcon::Error);
         return 1;
