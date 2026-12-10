@@ -488,14 +488,13 @@ public:
         tools->Controls->Add(settings, 0, 1);
         body->Controls->Add(tools, 0, 1);
 
-        SplitContainer^ split = gcnew SplitContainer();
-        split->Dock = DockStyle::Fill;
-        split->Orientation = Orientation::Vertical;
-        split->SplitterWidth = 8;
-        split->Size = Drawing::Size(1000, 400);
-        split->Panel1MinSize = 100;
-        split->Panel2MinSize = 100;
-        split->SplitterDistance = 500;
+        TableLayoutPanel^ panes = gcnew TableLayoutPanel();
+        panes->Dock = DockStyle::Fill;
+        panes->ColumnCount = 2;
+        panes->RowCount = 1;
+        panes->ColumnStyles->Add(gcnew ColumnStyle(SizeType::Percent, 50.0f));
+        panes->ColumnStyles->Add(gcnew ColumnStyle(SizeType::Percent, 50.0f));
+        panes->RowStyles->Add(gcnew RowStyle(SizeType::Percent, 100.0f));
         inputBox = Editor(false);
         resultBox = Editor(true);
         sourceLabel = Caption("Editable student input");
@@ -512,9 +511,9 @@ public:
         resultGroup->Dock = DockStyle::Fill;
         resultGroup->Controls->Add(resultBox);
         resultGroup->Controls->Add(resultLabel);
-        split->Panel1->Controls->Add(inputGroup);
-        split->Panel2->Controls->Add(resultGroup);
-        body->Controls->Add(split, 0, 2);
+        panes->Controls->Add(inputGroup, 0, 0);
+        panes->Controls->Add(resultGroup, 1, 0);
+        body->Controls->Add(panes, 0, 2);
 
         status = Caption("Ready");
         status->ForeColor = Color::FromArgb(21, 85, 130);
