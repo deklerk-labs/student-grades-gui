@@ -335,8 +335,12 @@ private:
         GradeJob^ job = safe_cast<GradeJob^>(args->Argument);
         try {
             try {
-                auto summary = createReport(NativePath(job->Input), NativePath(job->Result),
-                    msclr::interop::marshal_as<std::string>(job->Container), job->Strategy, job->Median);
+                // marshal_as takes a reference to a local tracking handle;
+                // a managed object's field cannot be passed by native reference.
+                String^ selectedContainer = job->Container;
+                const std::string nativeContainer = msclr::interop::marshal_as<std::string>(selectedContainer);
+                const ReportSummary summary = createReport(NativePath(job->Input), NativePath(job->Result),
+                    nativeContainer, job->Strategy, job->Median);
                 args->Result = String::Format(
                     "Saved {0:N0} students: {1:N0} failed, {2:N0} passed. Total {3:F3} s.",
                     gcnew array<Object^>{static_cast<UInt64>(summary.count), static_cast<UInt64>(summary.failed),
