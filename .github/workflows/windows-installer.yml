@@ -31,7 +31,12 @@ jobs:
         shell: powershell
         run: |
           $p = Start-Process -FilePath 'build/Release/StudentGradesGui.exe' -ArgumentList '--self-test' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Windows form self-test failed: $($p.ExitCode)" }
+          if ($p.ExitCode -ne 0) {
+            $log = Join-Path $env:TEMP 'student-grades-startup-error.log'
+            if (Test-Path $log) { Get-Content $log }
+            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue | Where-Object { $_.ProviderName -eq '.NET Runtime' -or $_.ProviderName -eq 'Application Error' } | Select-Object -First 6 | Format-List Message
+            throw "Windows form self-test failed: $($p.ExitCode)"
+          }
       - name: Upload Windows executable
         uses: actions/upload-artifact@v4
         with:
